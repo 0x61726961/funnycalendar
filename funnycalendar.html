@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>funnycalendar</title>
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --bg-glass: rgba(15, 23, 42, 0.04);
+            --accent-primary: #5A87A5;
+            --accent-secondary: #7BA3BE;
+            --accent-gradient: #5A87A5;
+            --accent-glow: rgba(90, 135, 165, 0.25);
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --success: #16a34a;
+            --warning: #f59e0b;
+            --danger: #dc2626;
+            --border-subtle: rgba(15, 23, 42, 0.1);
+            --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.08);
+            --shadow-md: 0 8px 16px -4px rgba(15, 23, 42, 0.12);
+            --shadow-lg: 0 20px 32px -8px rgba(15, 23, 42, 0.16);
+            --shadow-glow: 0 0 14px rgba(90, 135, 165, 0.25);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .main-wrapper {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            padding: clamp(8px, 2vw, 24px);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .planner-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: clamp(280px, 25vw, 380px);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-subtle);
+            overflow: hidden;
+        }
+
+        .selected-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: clamp(16px, 2vw, 24px);
+        }
+
+        .countdown-banner {
+            background: var(--accent-primary);
+            border-radius: var(--radius-md);
+            padding: clamp(16px, 2vw, 24px);
+            margin-bottom: clamp(16px, 2vw, 24px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: var(--shadow-md), var(--shadow-glow);
+            position: relative;
+            overflow: hidden;
+            color: white;
+        }
+
+        .countdown-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .countdown-days {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .countdown-date {
+            font-size: clamp(0.875rem, 1.2vw, 1rem);
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .selected-event-content {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+            padding-right: 8px;
+        }
+
+        .selected-event-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .selected-event-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .selected-event-content::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+        }
+
+        .no-event-selected {
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: clamp(32px, 5vh, 48px) clamp(16px, 2vw, 24px);
+            font-size: 0.95rem;
+        }
+
+        .event-card-sidebar {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            padding: clamp(14px, 1.8vw, 18px);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .event-card-sidebar:hover {
+            background: var(--bg-primary);
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .selected-event-title {
+            font-size: clamp(1rem, 1.3vw, 1.15rem);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .selected-notes-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-primary);
+            margin-bottom: 6px;
+        }
+
+        .selected-notes-content {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+        }
+
+        .add-event-btn {
+            margin-top: clamp(12px, 1.5vw, 16px);
+            padding: clamp(12px, 1.5vw, 16px);
+            background: var(--accent-primary);
+            border: none;
+            border-radius: var(--radius-md);
+            color: white;
+            font-family: var(--font-heading);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .add-event-btn:hover {
+            box-shadow: var(--shadow-md), var(--shadow-glow);
+        }
+
+        .add-event-btn:active {
+            transform: translateY(0);
+        }
+
+        .upcoming-panel {
+            padding: clamp(16px, 2vw, 24px);
+            border-top: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+            max-height: 35%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upcoming-header {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upcoming-header::before {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--accent-primary);
+        }
+
+        .upcoming-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .upcoming-list::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .upcoming-list::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+        }
+
+        .upcoming-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: var(--radius-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .upcoming-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .upcoming-emoji {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .upcoming-title {
+            flex: 1;
+            font-weight: 500;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+
+        .upcoming-badge, .upcoming-badge-near, .upcoming-badge-urgent {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 20px;
+            flex-shrink: 0;
+            letter-spacing: 0.05em;
+        }
+
+        .upcoming-badge {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .upcoming-badge-near {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .upcoming-badge-urgent {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .sync-panel {
+            display: flex;
+            gap: 10px;
+            padding: clamp(12px, 1.5vw, 16px) clamp(16px, 2vw, 24px);
+            border-top: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        .sync-btn {
+            flex: 1;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .sync-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .sync-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .sync-btn.loading {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        /* Calendar Area */
+        .calendar-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: clamp(16px, 2vw, 28px);
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .cal-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(16px, 2vw, 32px);
+            margin-bottom: clamp(16px, 2vh, 24px);
+            flex-shrink: 0;
+        }
+
+        .nav-btn {
+            width: clamp(40px, 4vw, 48px);
+            height: clamp(40px, 4vw, 48px);
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .nav-btn:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+        .nav-btn:hover svg {
+            stroke: white;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        .nav-btn svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--text-primary);
+        }
+
+        .month-title {
+            font-family: var(--font-heading);
+            font-size: clamp(1.25rem, 2.5vw, 2rem);
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+            text-align: center;
+            min-width: clamp(200px, 20vw, 300px);
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: auto;
+            grid-auto-rows: minmax(0, 1fr);
+            align-content: stretch;
+            flex: 1;
+            gap: clamp(2px, 0.5vw, 6px);
+            overflow: hidden;
+        }
+
+        .cal-day-header {
+            background: transparent;
+            color: var(--text-muted);
+            font-size: clamp(0.65rem, 1vw, 0.8rem);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-align: center;
+            padding: clamp(8px, 1.5vh, 12px) 4px;
+        }
+
+        .cal-day {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            padding: clamp(4px, 0.8vw, 8px);
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-subtle);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .cal-day:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .cal-day.other-month {
+            background: var(--bg-secondary);
+            opacity: 0.55;
+        }
+
+        .cal-day.other-month .day-num {
+            color: var(--text-muted);
+        }
+
+        .cal-day.selected {
+            background: var(--bg-tertiary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px var(--accent-primary), var(--shadow-glow);
+        }
+
+        .cal-day.today {
+            background: rgba(90, 135, 165, 0.12);
+            border-color: var(--accent-primary);
+        }
+
+        .cal-day.has-event {
+            background: var(--bg-secondary);
+        }
+
+        .day-num-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-bottom: 4px;
+        }
+
+        .day-num {
+            font-family: var(--font-heading);
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+            font-weight: 600;
+            color: var(--text-primary);
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .day-num-banner {
+            background: var(--accent-primary);
+            color: white;
+            font-family: var(--font-heading);
+            font-size: clamp(0.75rem, 1.1vw, 1rem);
+            font-weight: 600;
+            padding: 4px 8px;
+            text-align: center;
+            margin: -4px -4px 8px -4px;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .today-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--accent-primary);
+            color: white;
+            padding: 4px 8px;
+            margin: -4px -4px 8px -4px;
+            border-radius: 4px 4px 0 0;
+            font-family: var(--font-heading);
+        }
+
+        .today-banner .day-num {
+            color: white;
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+            font-weight: 700;
+        }
+
+        .today-banner .today-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            opacity: 0.9;
+        }
+
+        .today-label {
+            display: none;
+        }
+
+        .day-events-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding: 2px 4px 4px 4px;
+        }
+
+        .day-events-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+
+        .event-chip {
+            font-size: clamp(0.6rem, 0.85vw, 0.75rem);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 6px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            color: var(--text-primary);
+        }
+
+        .event-chip:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        .event-chip-emoji {
+            font-size: clamp(0.65rem, 0.9vw, 0.8rem);
+            flex-shrink: 0;
+        }
+
+        .event-chip-title {
+            font-weight: 500;
+            color: inherit;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: var(--bg-secondary);
+            width: 100%;
+            max-width: 420px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            background: var(--accent-primary);
+            padding: clamp(16px, 2vw, 20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .modal-header h2 {
+            font-family: var(--font-heading);
+            font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .close-modal-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .close-modal-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: clamp(20px, 2.5vw, 28px);
+        }
+
+        .form-row-split {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .form-group {
+            margin-bottom: clamp(16px, 2vh, 20px);
+        }
+
+        .form-group.icon-group {
+            width: 70px;
+            flex-shrink: 0;
+        }
+
+        .form-group.title-group {
+            flex: 1;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 1rem;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .form-group textarea {
+            resize: none;
+            min-height: 100px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .emoji-row {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            position: relative;
+        }
+
+        #eventEmojiInput {
+            width: 100%;
+            font-size: 1.6rem;
+            text-align: center;
+            padding: 8px;
+            border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+        }
+
+        .emoji-trigger-wrapper {
+            position: relative;
+            display: flex;
+        }
+
+        .emoji-trigger-btn {
+            width: 40px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-subtle);
+            border-left: none;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .emoji-trigger-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .emoji-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            min-width: 280px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.2s ease;
+            z-index: 10;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .emoji-dropdown.show {
+            max-height: 240px;
+            opacity: 1;
+        }
+
+        .emoji-dropdown-inner {
+            padding: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+        }
+
+        .emoji-option {
+            font-size: 1.4rem;
+            padding: 6px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.15s ease;
+        }
+
+        .emoji-option:hover {
+            background: var(--accent-primary);
+            transform: scale(1.1);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            margin-top: clamp(20px, 2vh, 24px);
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-heading);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-save {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-save:hover {
+            box-shadow: var(--shadow-md), var(--shadow-glow);
+        }
+
+        .btn-delete {
+            background: rgba(220, 38, 38, 0.12);
+            color: var(--danger);
+            border: 1px solid rgba(220, 38, 38, 0.25);
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 14px 28px;
+            font-weight: 500;
+            border-radius: var(--radius-xl);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 260px;
+            }
+            
+            .event-chip-title {
+                display: none;
+            }
+            
+            .event-chip {
+                justify-content: center;
+                padding: 4px;
+            }
+            
+            .day-num-row {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .main-wrapper {
+                padding: 0;
+            }
+            
+            .planner-container {
+                border-radius: 0;
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-height: none;
+                flex: 1 1 auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            
+            .selected-panel {
+                flex: 1 1 auto;
+                max-height: none;
+            }
+            
+            .upcoming-panel {
+                display: none;
+            }
+
+            .countdown-banner {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px;
+                padding: 12px 16px;
+            }
+
+            .countdown-date::before {
+                content: '•';
+                margin: 0 6px 0 2px;
+                opacity: 0.8;
+            }
+
+            .countdown-days {
+                font-size: clamp(0.95rem, 2.6vw, 1.1rem);
+            }
+
+            .countdown-date {
+                font-size: clamp(0.75rem, 2.2vw, 0.9rem);
+            }
+
+            .calendar-area {
+                flex: 0 0 auto;
+                height: clamp(320px, 55vh, 520px);
+            }
+            
+            .cal-grid {
+                gap: 2px;
+                align-content: start;
+            }
+            
+            .cal-day {
+                padding: 2px;
+            }
+            
+            .day-num {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="planner-container">
+        <aside class="sidebar">
+            <div class="selected-panel">
+                <div class="countdown-banner">
+                    <span class="countdown-days" id="countdownDays">TODAY</span>
+                    <span class="countdown-date" id="countdownDate">December 8</span>
+                </div>
+                <div class="selected-event-content" id="selectedEventDisplay">
+                    <div class="no-event-selected">Click an event to view details</div>
+                </div>
+                <button class="add-event-btn" id="addEventBtn">+ ADD EVENT</button>
+            </div>
+
+            <div class="upcoming-panel">
+                <div class="upcoming-header">Upcoming Events</div>
+                <div class="upcoming-list" id="upcomingList"></div>
+            </div>
+
+            <div class="sync-panel">
+                <button class="sync-btn" onclick="app.exportData()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Save
+                </button>
+                <button class="sync-btn" id="loadBtn" onclick="document.getElementById('importFile').click()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Load
+                </button>
+                <input type="file" id="importFile" hidden accept=".json" onchange="app.importData(this)">
+            </div>
+        </aside>
+
+        <main class="calendar-area">
+            <header class="cal-header">
+                <button class="nav-btn" id="prevMonth">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18L9 12L15 6"/></svg>
+                </button>
+                <h1 class="month-title" id="monthDisplay">DECEMBER 2025</h1>
+                <button class="nav-btn" id="nextMonth">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18L15 12L9 6"/></svg>
+                </button>
+            </header>
+
+            <div class="cal-grid" id="calendarGrid">
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal-overlay" id="eventModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2 id="modalTitle">NEW EVENT</h2>
+            <button class="close-modal-btn" id="closeModal" onclick="app.closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row-split">
+                <div class="form-group icon-group">
+                    <label>Icon</label>
+                    <div class="emoji-trigger-wrapper">
+                        <input type="text" id="eventEmojiInput" placeholder="❗" maxlength="2">
+                        <button class="emoji-trigger-btn" id="toggleEmojiPicker">▼</button>
+                        <div class="emoji-dropdown" id="emojiDropdown">
+                            <div class="emoji-dropdown-inner" id="emojiGrid"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group title-group">
+                    <label>Event Title</label>
+                    <input type="text" id="eventTitleInput">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea id="eventNotesInput" rows="4"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-delete" id="deleteEventBtn" style="display:none;" onclick="app.deleteEvent()">DELETE</button>
+                <button class="btn btn-save" id="saveEventBtn" onclick="app.saveEvent()">SAVE</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Saved</div>
+
+<script>
+const app = {
+    date: new Date(),
+    selectedDateKey: null,
+    selectedEventIdx: null,
+    events: JSON.parse(localStorage.getItem('0x61726961:funnycalendar')) || {},
+    editingIdx: null,
+
+    emojis: [
+        '📅','✅','❗','❓','⁉️','⭐','🏁','🚩','🕒','🔺','🔻','❌','❤️',
+        '💼','💻','💾','📈','📊','🖇️','🗑️','📞','📧','🖊️','📆','🔨','🔋',
+        '🏠','🛒','🛁','🛌','🕯️','📦','🔑','🚿','🧸','🧹','🪴','✉️','🖼️','🧼',
+        '🍽️','☕','🍵','🍕','🍔','🥦','🍺','🍷','🎂','🍪','🍎','🥪','🥗','🥩',
+        '💊','🩺','🚑','🧘','🏃','🏋️','💇','💅','🧠','🦷','💉','🌡️','💧',
+        '✈️','🚘','🚌','🚂','🏖️','🏔️','🌲','⛺','⛽','🚦','🗺️','🗼','🏥',
+        '🎮','🎬','🎨','🎲','🎵','🎧','📚','📷','🎫','⚽','🎾','🎟️','🎁','👻',
+        '🐶','🐱','🦜','🐠','🌵','🌺','🌧️','❄️','☀️','🌙','🔥','💨','🎅','🍰'
+    ],
+
+    els: {},
+
+    init() {
+        this.cacheElements();
+        this.selectedDateKey = this.formatDate(new Date());
+        this.buildEmojiPicker();
+        this.attachListeners();
+        this.render();
+    },
+
+    cacheElements() {
+        this.els = {
+            grid: document.getElementById('calendarGrid'),
+            monthTitle: document.getElementById('monthDisplay'),
+            countdownDays: document.getElementById('countdownDays'),
+            countdownDate: document.getElementById('countdownDate'),
+            selectedDisplay: document.getElementById('selectedEventDisplay'),
+            upcomingList: document.getElementById('upcomingList'),
+            modal: document.getElementById('eventModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            titleInput: document.getElementById('eventTitleInput'),
+            notesInput: document.getElementById('eventNotesInput'),
+            emojiInput: document.getElementById('eventEmojiInput'),
+            emojiDropdown: document.getElementById('emojiDropdown'),
+            emojiGrid: document.getElementById('emojiGrid'),
+            deleteBtn: document.getElementById('deleteEventBtn'),
+            saveBtn: document.getElementById('saveEventBtn'),
+            toast: document.getElementById('toast'),
+            loadBtn: document.getElementById('loadBtn')
+        };
+    },
+
+    buildEmojiPicker() {
+        this.els.emojiGrid.innerHTML = this.emojis.map(e =>
+            `<div class="emoji-option">${e}</div>`
+        ).join('');
+    },
+
+    attachListeners() {
+        document.getElementById('prevMonth').onclick = () => {
+            this.date.setMonth(this.date.getMonth() - 1);
+            this.renderCalendar();
+        };
+        document.getElementById('nextMonth').onclick = () => {
+            this.date.setMonth(this.date.getMonth() + 1);
+            this.renderCalendar();
+        };
+
+        this.els.grid.onclick = (e) => {
+            const dayEl = e.target.closest('.cal-day');
+            if (dayEl && dayEl.dataset.date) {
+                const chip = e.target.closest('.event-chip');
+                this.selectDate(dayEl.dataset.date);
+
+                if(chip) {
+                    const idx = parseInt(chip.dataset.idx);
+                    this.openModal(true, idx);
+                }
+            }
+        };
+
+        this.els.grid.ondblclick = (e) => {
+            const dayEl = e.target.closest('.cal-day');
+            const chip = e.target.closest('.event-chip');
+            if (dayEl && dayEl.dataset.date && !chip) {
+                this.selectDate(dayEl.dataset.date);
+                this.openModal(false);
+            }
+        };
+
+        document.getElementById('addEventBtn').onclick = () => this.openModal(false);
+        document.getElementById('closeModal').onclick = () => this.closeModal();
+        document.getElementById('saveEventBtn').onclick = () => this.saveEvent();
+        document.getElementById('deleteEventBtn').onclick = () => this.deleteEvent();
+
+        document.getElementById('toggleEmojiPicker').onclick = (e) => {
+            e.stopPropagation();
+            this.els.emojiDropdown.classList.toggle('show');
+        };
+
+        this.els.emojiInput.onclick = (e) => {
+            e.stopPropagation();
+            this.els.emojiDropdown.classList.add('show');
+        };
+
+        this.els.emojiGrid.onclick = (e) => {
+            if (e.target.classList.contains('emoji-option')) {
+                this.els.emojiInput.value = e.target.textContent;
+                this.els.emojiDropdown.classList.remove('show');
+            }
+        };
+
+        document.onclick = (e) => {
+            if (!e.target.closest('.emoji-trigger-wrapper')) {
+                this.els.emojiDropdown.classList.remove('show');
+            }
+        };
+
+        this.els.upcomingList.onclick = (e) => {
+            const item = e.target.closest('.upcoming-item');
+            if (item) {
+                const dateKey = item.dataset.date;
+                const [y, m, d] = dateKey.split('-').map(Number);
+                this.date = new Date(y, m - 1, 1);
+
+                this.selectDate(dateKey);
+                this.selectedEventIdx = parseInt(item.dataset.idx);
+                this.renderCalendar();
+                this.renderSidebar();
+            }
+        };
+
+        this.els.selectedDisplay.onclick = (e) => {
+            const card = e.target.closest('.event-card-sidebar');
+            if (card) {
+                this.openModal(true, parseInt(card.dataset.idx));
+            }
+        };
+
+        this.els.emojiInput.addEventListener('input', (e) => {
+            if (e.target.value.length > 2) {
+                e.target.value = e.target.value.slice(0, 2);
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.els.modal.classList.contains('active')) {
+                this.closeModal();
+            }
+        });
+    },
+
+    render() {
+        this.renderCalendar();
+        this.renderSidebar();
+        this.renderUpcoming();
+    },
+
+    renderCalendar() {
+        const year = this.date.getFullYear();
+        const month = this.date.getMonth();
+
+        const monthName = new Date(year, month).toLocaleDateString('en-US', { month: 'long' });
+        this.els.monthTitle.textContent = `${monthName.toUpperCase()} ${year}`;
+
+        this.els.grid.innerHTML = '';
+        const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        dayNames.forEach(d => {
+            const h = document.createElement('div');
+            h.className = 'cal-day-header';
+            h.textContent = d;
+            this.els.grid.appendChild(h);
+        });
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const prevMonthDays = new Date(year, month, 0).getDate();
+
+        for (let i = firstDay - 1; i >= 0; i--) {
+            this.createDayCell(new Date(year, month - 1, prevMonthDays - i), true);
+        }
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            this.createDayCell(new Date(year, month, i), false);
+        }
+
+        const totalCells = firstDay + daysInMonth;
+        const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+        for (let i = 1; i <= remaining; i++) {
+            this.createDayCell(new Date(year, month + 1, i), true);
+        }
+    },
+
+    createDayCell(dateObj, isOtherMonth) {
+        const key = this.formatDate(dateObj);
+        const todayKey = this.formatDate(new Date());
+        const isToday = key === todayKey;
+        const eventsList = this.events[key] || [];
+        const hasEvents = eventsList.length > 0;
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-day';
+        if (isOtherMonth) cell.classList.add('other-month');
+        if (isToday) cell.classList.add('today');
+        if (hasEvents && !isToday) cell.classList.add('has-event');
+        if (key === this.selectedDateKey) cell.classList.add('selected');
+        cell.dataset.date = key;
+
+        if (isToday) {
+            const todayBanner = document.createElement('div');
+            todayBanner.className = 'today-banner';
+            todayBanner.textContent = dateObj.getDate() + ' TODAY';
+            cell.appendChild(todayBanner);
+        } else if (hasEvents) {
+            const numBanner = document.createElement('div');
+            numBanner.className = 'day-num-banner';
+            numBanner.textContent = dateObj.getDate();
+            cell.appendChild(numBanner);
+        } else {
+            const numSpan = document.createElement('div');
+            numSpan.className = 'day-num';
+            numSpan.textContent = dateObj.getDate();
+            cell.appendChild(numSpan);
+        }
+
+        if (hasEvents) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'day-events-wrapper';
+
+            eventsList.forEach((ev, idx) => {
+                const chip = document.createElement('div');
+                chip.className = 'event-chip';
+                chip.dataset.idx = idx;
+                chip.innerHTML = `<span class="event-chip-emoji">${ev.emoji}</span><span class="event-chip-title">${ev.title}</span>`;
+                wrapper.appendChild(chip);
+            });
+            cell.appendChild(wrapper);
+        }
+
+        this.els.grid.appendChild(cell);
+    },
+
+    renderSidebar() {
+        const diff = this.getDiffDays(this.selectedDateKey);
+
+        const [y, m, d] = this.selectedDateKey.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+
+        const dateStr = dateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+        if (diff === 0) {
+            this.els.countdownDays.textContent = 'TODAY';
+        } else if (diff > 0) {
+            if(diff === 1)
+                this.els.countdownDays.textContent = `${diff} DAY`;
+            else
+                this.els.countdownDays.textContent = `${diff} DAYS`;
+        } else {
+            if(diff === -1)
+                this.els.countdownDays.textContent = `${Math.abs(diff)} DAY AGO`;
+            else
+                this.els.countdownDays.textContent = `${Math.abs(diff)} DAYS AGO`;
+        }
+        this.els.countdownDate.textContent = dateStr;
+
+        const evs = this.events[this.selectedDateKey] || [];
+        if (evs.length === 0) {
+            this.els.selectedDisplay.innerHTML = '<div class="no-event-selected">No Events</div>';
+        } else {
+            this.els.selectedDisplay.innerHTML = evs.map((ev, i) => `
+                <div class="event-card-sidebar" data-idx="${i}">
+                    <div class="selected-event-title">${ev.emoji} ${ev.title}</div>
+                    ${ev.notes ? `
+                        <div class="selected-notes-label">Notes</div>
+                        <div class="selected-notes-content">${ev.notes}</div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+    },
+
+    renderUpcoming() {
+        const todayKey = this.formatDate(new Date());
+        const all = [];
+
+        Object.keys(this.events).forEach(dateKey => {
+            if (dateKey >= todayKey) {
+                this.events[dateKey].forEach((ev, idx) => {
+                    all.push({
+                        ...ev,
+                        date: dateKey,
+                        idx,
+                        diff: this.getDiffDays(dateKey)
+                    });
+                });
+            }
+        });
+
+        all.sort((a, b) => a.diff - b.diff);
+
+        this.els.upcomingList.innerHTML = all.map(ev => `
+            <div class="upcoming-item" data-date="${ev.date}" data-idx="${ev.idx}">
+                <span class="upcoming-emoji">${ev.emoji}</span>
+                <span class="upcoming-title">${ev.title}</span>
+                <span class="${ev.diff <= 1 ? 'upcoming-badge-urgent' : (ev.diff < 7) ? 'upcoming-badge-near' : 'upcoming-badge'}">${ev.diff === 0 ? 'TODAY' : (ev.diff === 1 ? '1 DAY' : (ev.diff + ' DAYS'))}</span>
+            </div>
+        `).join('');
+    },
+
+    selectDate(key) {
+        this.selectedDateKey = key;
+        this.selectedEventIdx = null;
+        document.querySelectorAll('.cal-day').forEach(el => {
+            el.classList.toggle('selected', el.dataset.date === key);
+        });
+        this.renderSidebar();
+    },
+
+    openModal(isEdit, idx = null) {
+        this.editingIdx = isEdit ? idx : null;
+        this.els.modalTitle.textContent = isEdit ? 'EDIT EVENT' : 'NEW EVENT';
+        this.els.deleteBtn.style.display = isEdit ? 'block' : 'none';
+        this.els.emojiDropdown.classList.remove('show');
+
+        if (isEdit) {
+            const ev = this.events[this.selectedDateKey][idx];
+            this.els.titleInput.value = ev.title;
+            this.els.notesInput.value = ev.notes || '';
+            this.els.emojiInput.value = ev.emoji;
+        } else {
+            this.els.titleInput.value = '';
+            this.els.notesInput.value = '';
+            this.els.emojiInput.value = '❗';
+        }
+
+        this.els.modal.classList.add('active');
+        setTimeout(() => this.els.titleInput.focus(), 100);
+    },
+
+    closeModal() {
+        this.els.modal.classList.remove('active');
+    },
+
+    saveEvent() {
+        const title = this.els.titleInput.value.trim();
+        if (!title) {
+            this.showToast('Enter A Title');
+            return;
+        }
+
+        let emoji = this.els.emojiInput.value.trim() || '❗';
+        if (emoji.length > 2) emoji = emoji.slice(0, 2);
+        const notes = this.els.notesInput.value.trim();
+
+        if (!this.events[this.selectedDateKey]) {
+            this.events[this.selectedDateKey] = [];
+        }
+
+        const eventData = { title, notes, emoji };
+
+        if (this.editingIdx !== null) {
+            this.events[this.selectedDateKey][this.editingIdx] = eventData;
+        } else {
+            this.events[this.selectedDateKey].push(eventData);
+        }
+
+        this.persist();
+        this.closeModal();
+        this.render();
+        this.showToast('Event Saved');
+    },
+
+    deleteEvent() {
+        if (confirm('Delete this event?')) {
+            this.events[this.selectedDateKey].splice(this.editingIdx, 1);
+            if (this.events[this.selectedDateKey].length === 0) {
+                delete this.events[this.selectedDateKey];
+            }
+            this.persist();
+            this.closeModal();
+            this.render();
+            this.showToast('Event Deleted');
+        }
+    },
+
+    formatDate(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    },
+
+    getDiffDays(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const target = new Date(y, m - 1, d);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const diffTime = target - today;
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    },
+
+    persist() {
+        localStorage.setItem('0x61726961:funnycalendar', JSON.stringify(this.events));
+    },
+
+    showToast(msg) {
+        this.els.toast.textContent = msg;
+        this.els.toast.classList.add('show');
+        setTimeout(() => this.els.toast.classList.remove('show'), 2500);
+    },
+
+    exportData() {
+        const data = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.events, null, 2));
+        const a = document.createElement('a');
+        a.href = data;
+        a.download = 'funnycalendar_data.json';
+        a.click();
+        this.showToast('Data Saved');
+    },
+
+    importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                this.events = data;
+                this.persist();
+                this.render();
+                this.els.loadBtn.classList.add('loading');
+                setTimeout(() => this.els.loadBtn.classList.remove('loading'), 800);
+                this.showToast('Data Loaded');
+            } catch {
+                this.showToast('Invalid Format');
+            }
+        };
+        reader.readAsText(file);
+        input.value = '';
+    }
+};
+
+app.init();
+</script>
+</body>
+</html>
